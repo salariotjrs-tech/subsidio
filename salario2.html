@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Remuneração TJRS</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f4f6f9;
+        margin: 0;
+        padding: 0;
+    }
+    .container {
+        max-width: 800px;
+        margin: 30px auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+        text-align: center;
+        color: #2c3e50;
+    }
+    label {
+        display: block;
+        margin-top: 15px;
+        font-weight: bold;
+    }
+    select, input {
+        width: 100%;
+        padding: 8px;
+        margin-top: 5px;
+    }
+    button {
+        margin-top: 20px;
+        width: 100%;
+        padding: 12px;
+        background: #2c3e50;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+    }
+    .resultado {
+        margin-top: 20px;
+        padding: 15px;
+        background: #ecf0f1;
+        border-radius: 8px;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Remuneração TJRS</h1>
+
+    <label>Entrância</label>
+    <select id="entrancia">
+        <option value="30505.36">Inicial</option>
+        <option value="33894.85">Intermediária</option>
+        <option value="37660.94">Final</option>
+    </select>
+
+    <label>Tempo de atividade jurídica (anos)</label>
+    <input type="number" id="anos" value="0">
+
+    <label>Diretor do Foro</label>
+    <select id="diretor">
+        <option value="0">Não</option>
+        <option value="1">Sim</option>
+    </select>
+
+    <label>Justiça Eleitoral</label>
+    <select id="eleitoral">
+        <option value="0">Não</option>
+        <option value="1">Sim</option>
+    </select>
+
+    <label>Juizado Especial Civil</label>
+    <select id="jec">
+        <option value="0">Não</option>
+        <option value="1">Sim</option>
+    </select>
+
+    <label>Núcleo 4.0 / Substituição</label>
+    <select id="nucleo">
+        <option value="0">Não</option>
+        <option value="1">Sim</option>
+    </select>
+
+    <label>Associado à AJURIS</label>
+    <select id="ajuris">
+        <option value="0">Não</option>
+        <option value="1">Sim</option>
+    </select>
+
+    <label>Associado à AMB</label>
+    <select id="amb">
+        <option value="0">Não</option>
+        <option value="1">Sim</option>
+    </select>
+
+    <label>Regime Previdenciário</label>
+    <select id="previdencia">
+        <option value="rp">Regime Próprio</option>
+        <option value="rg">Regime Geral</option>
+    </select>
+
+    <button onclick="calcular()">Calcular</button>
+
+    <div class="resultado" id="resultado"></div>
+</div>
+
+<script>
+function calcular() {
+    let subsidio = parseFloat(document.getElementById("entrancia").value);
+    let anos = parseInt(document.getElementById("anos").value) || 0;
+
+    let diretor = document.getElementById("diretor").value;
+    let eleitoral = document.getElementById("eleitoral").value;
+    let jec = document.getElementById("jec").value;
+    let nucleo = document.getElementById("nucleo").value;
+    let ajuris = document.getElementById("ajuris").value;
+    let amb = document.getElementById("amb").value;
+    let previdencia = document.getElementById("previdencia").value;
+
+    let teto = 46366.19;
+
+    // Diretor do Foro
+    let percDiretor = 0;
+    if (diretor == 1) {
+        if (subsidio == 30505.36) percDiretor = 0.05;
+        else percDiretor = 0.075;
+    }
+    let adicionalDiretor = subsidio * percDiretor;
+
+    // Remuneração base
+    let remuneratorio = subsidio + adicionalDiretor;
+
+    // PVTAC
+    let quinquenios = Math.floor(anos / 5);
+    let percPVTAC = Math.min(quinquenios * 0.05, 0.35);
+    let pvtac = subsidio * percPVTAC;
+
+    // Indenizatórias
+    let indenizatorias = 0;
+    if (jec == 1) indenizatorias += subsidio * 0.25;
+    if (nucleo == 1) indenizatorias += subsidio * 0.35;
+
+    let limiteInden = subsidio * 0.35;
+    if (indenizatorias > limiteInden) indenizatorias = limiteInden;
+
+    // Justiça eleitoral
+    let eleitoralValor = (eleitoral == 1) ? 5732.00 : 0;
+
+    // Abate teto
+    let abateTeto = 0;
+    if (remuneratorio > teto) {
+        abateTeto = remuneratorio - teto;
+        remuneratorio = teto;
+    }
+
+    // Descontos
+    let descAjuris = (ajuris == 1) ? subsidio * 0.014 : 0;
+    let descAmb = (amb == 1) ? 46366.19 * 0.0025 : 0;
+
+    let descPrev = 0;
+    if (previdencia == "rp") {
+        descPrev = (subsidio * 0.19) - 1256.86;
+    } else {
+        descPrev = 988.08;
+    }
+
+    // IR
+    let baseIR = remuneratorio - descPrev - 869.36;
+    let ir = baseIR > 0 ? baseIR * 0.275 : 0;
+
+    // Líquido
+    let liquido = remuneratorio 
+        - descPrev - ir - descAjuris - descAmb - abateTeto
+        + pvtac + indenizatorias + eleitoralValor;
+
+    document.getElementById("resultado").innerHTML = `
+        <strong>Resultado:</strong><br>
+        Subsídio: R$ ${subsidio.toFixed(2)}<br>
+        Remuneração base: R$ ${remuneratorio.toFixed(2)}<br>
+        PVTAC: R$ ${pvtac.toFixed(2)}<br>
+        Indenizatórias: R$ ${indenizatorias.toFixed(2)}<br>
+        Justiça Eleitoral: R$ ${eleitoralValor.toFixed(2)}<br>
+        Previdência: R$ ${descPrev.toFixed(2)}<br>
+        IR: R$ ${ir.toFixed(2)}<br>
+        AJURIS: R$ ${descAjuris.toFixed(2)}<br>
+        AMB: R$ ${descAmb.toFixed(2)}<br>
+        Abate teto: R$ ${abateTeto.toFixed(2)}<br><br>
+        <strong>Valor Líquido: R$ ${liquido.toFixed(2)}</strong>
+    `;
+}
+</script>
+
+</body>
+</html>
